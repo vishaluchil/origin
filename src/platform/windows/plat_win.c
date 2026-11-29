@@ -309,6 +309,26 @@ void plat_live_draw(void (*fn)(void)) {
     InvalidateRect(top, NULL, FALSE); /* (the window may have been shown, even fullscreen, before this) */
   }
 }
+static int set_fullscreen(int full) {
+  if (SDL_SetWindowFullscreen(sw, full ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0) < 0) {
+    fprintf(stderr, "[window] fullscreen change failed: %s\n", SDL_GetError());
+    return 0;
+  }
+  /* SDL 2 changes GWL_STYLE without SWP_FRAMECHANGED. Recalculate the cached native frame too, even when leaving
+     a maximised window of the same size, and discard its pixels underneath the transparent composition layer. */
+  if (top) {
+    if (!SetWindowPos(top, NULL, 0, 0, 0, 0,
+                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED | SWP_NOCOPYBITS)) {
+      fprintf(stderr, "[window] fullscreen frame refresh failed: %lu\n", GetLastError());
+      return 0;
+    }
+    if (!RedrawWindow(top, NULL, NULL, RDW_INVALIDATE | RDW_FRAME | RDW_UPDATENOW | RDW_NOCHILDREN)) {
+      fprintf(stderr, "[window] fullscreen repaint failed: %lu\n", GetLastError());
+      return 0;
+    }
+  }
+  return 1;
+}
 void plat_post_window(SDL_Window *w) {
   find_hwnd(w);
   sw = w;
@@ -327,7 +347,7 @@ void plat_post_window(SDL_Window *w) {
   }
   SDL_ShowWindow(w);
   if (G.have && G.full)
-    SDL_SetWindowFullscreen(w, SDL_WINDOW_FULLSCREEN_DESKTOP);
+    set_fullscreen(1);
   if (top && getenv("SB_TOPMOST"))
     SetWindowPos(top, HWND_TOPMOST, 0, 0, 0, 0,
                  SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE |
@@ -410,7 +430,8 @@ void plat_fullscreen_toggle(void) {
   if (!sw)
     return;
   int full = (SDL_GetWindowFlags(sw) & SDL_WINDOW_FULLSCREEN_DESKTOP) == SDL_WINDOW_FULLSCREEN_DESKTOP;
-  SDL_SetWindowFullscreen(sw, full ? 0 : SDL_WINDOW_FULLSCREEN_DESKTOP);
+  if (!set_fullscreen(!full))
+    return;
   fprintf(stderr, "[window] %s\n", full ? "windowed" : "fullscreen");
   save_geom();
 }

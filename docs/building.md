@@ -1,6 +1,6 @@
 # Building
 
-One codebase serves every platform, and each package carries only its own platform's code. `src/platform/<target>/target.h` says what a package has, and `tools/targets/<target>.sh` how it is compiled. Everything builds in Linux or WSL except the macOS package, which is made on a Mac; `tools/paths.sh` says where the toolchains, keys and build folders are.
+One codebase serves every platform, and each package carries only its own platform's code. `src/platform/<target>/target.h` says what a package has, and `tools/targets/<target>.sh` how it is compiled. Builds normally run in Linux or WSL except the macOS package, which is made on a Mac; Windows can also build natively in MSYS2's MINGW64 environment. `tools/paths.sh` says where the toolchains, keys and build folders are.
 
 ```
 tools/build.sh desktop                         # a development build for Linux, WSL or a Mac
@@ -26,6 +26,12 @@ tools/release.sh mac X.Y.Z                     # on a Mac, the same commit: the 
 ```
 
 Android tests on the emulator: `python tools/android/test/run.py --build` (after `tools/android/test/media.sh`). The script's header says what it needs.
+
+Windows fullscreen regression: after staging the build, run `bash tools/windows/test/fullscreen.sh CLIP` in Git Bash
+on a display taller than 16:9 (such as 16:10), with Python and Pillow available. It opens a muted player on top and
+checks the first fullscreen entry, re-entry, hidden controls, black screen edges and the restored window size.
+Leave the player untouched during the test; manual toggles or minimisation invalidate the scripted transitions.
+The test also runs in MSYS2 MINGW64 with `STAGE` pointing to the staged app folder.
 
 Code style: the C code follows `.clang-format` at the repo root, with clang-format 19.1.7 (`pip install clang-format==19.1.7`). Run `tools/format.sh` before you commit; `tools/format.sh --check` lists the files that still need it. `third_party/` keeps its upstream style.
 
